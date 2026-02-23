@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Subject Assessment Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #07080f;
+    --surface: #10111c;
+    --surface2: #181929;
+    --surface3: #1e1f30;
+    --border: #252638;
+    --border2: #2e3048;
+    --th: #6c9bff;
+    --th-dim: rgba(108,155,255,0.12);
+    --pr: #39d98a;
+    --pr-dim: rgba(57,217,138,0.1);
+    --gold: #f5c542;
+    --gold-dim: rgba(245,197,66,0.1);
+    --text: #dde0f0;
+    --muted: #5a5d7a;
+    --dim: #383b57;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Mono', monospace;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0 0 80px;
+    background-image:
+      radial-gradient(ellipse 60% 40% at 10% 0%, rgba(108,155,255,0.07) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 40% at 90% 100%, rgba(57,217,138,0.05) 0%, transparent 60%);
+  }
+
+  /* ── TOP HEADER ── */
+  .site-header {
+    text-align: center;
+    padding: 36px 20px 28px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 0;
+  }
+  .site-header h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(22px, 4vw, 40px);
+    font-weight: 800;
+    letter-spacing: -1.5px;
+    background: linear-gradient(130deg, #6c9bff 0%, #39d98a 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .site-header p {
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-top: 8px;
+  }
+
+  /* ── SUBJECT TABS ── */
+  .tabs-wrap {
+    display: flex;
+    gap: 0;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    padding: 0 20px;
+    scrollbar-width: none;
+  }
+  .tabs-wrap::-webkit-scrollbar { display: none; }
+  .tab {
+    padding: 14px 22px;
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+    position: relative;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--text); border-bottom-color: var(--th); }
+  .tab .score-chip {
+    display: inline-block;
+    margin-left: 8px;
+    font-size: 10px;
+    background: var(--surface2);
+    padding: 1px 7px;
+    border-radius: 99px;
+    color: var(--muted);
+    font-weight: 500;
+    transition: all 0.3s;
+  }
+  .tab.active .score-chip { background: var(--th-dim); color: var(--th); }
+  .tab .score-chip.has-score { color: var(--gold); background: var(--gold-dim); }
+
+  /* ── SUBJECT PAGE ── */
+  .subject-page { display: none; padding: 24px 20px; max-width: 1200px; margin: 0 auto; }
+  .subject-page.active { display: block; }
+
+  .subj-title-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  .subj-icon {
+    width: 44px; height: 44px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+  .subj-name { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; }
+  .subj-scheme { font-size: 10px; color: var(--muted); margin-top: 3px; letter-spacing: 1px; }
+  .reset-subj {
+    margin-left: auto;
+    padding: 8px 20px;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    color: var(--muted);
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 1px;
+  }
+  .reset-subj:hover { background: var(--border); color: var(--text); }
+
+  /* ── TWO PANELS ── */
+  .panels-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+  @media(max-width:860px) { .panels-grid { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: var(--surface);
+    border-radius: 18px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .panel-hd {
+    padding: 16px 20px;
+    display: flex; align-items: center; gap: 10px;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+  }
+  .panel-hd::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  }
+  .panel.theory .panel-hd::before  { background: linear-gradient(90deg, var(--th), #a78bfa); }
+  .panel.practical .panel-hd::before { background: linear-gradient(90deg, var(--pr), #06d6a0); }
+  .pill {
+    font-family: 'Syne', sans-serif; font-size: 9px; font-weight: 700;
+    letter-spacing: 2px; text-transform: uppercase; padding: 3px 10px; border-radius: 99px;
+  }
+  .panel.theory .pill   { background: var(--th-dim); color: var(--th); border: 1px solid rgba(108,155,255,0.25); }
+  .panel.practical .pill { background: var(--pr-dim); color: var(--pr); border: 1px solid rgba(57,217,138,0.25); }
+  .panel-title { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; }
+  .panel-live  { margin-left: auto; font-size: 13px; font-weight: 700; }
+  .panel.theory .panel-live   { color: var(--th); }
+  .panel.practical .panel-live { color: var(--pr); }
+
+  /* ── TABLE HEAD ── */
+  .tbl-hd {
+    display: grid;
+    grid-template-columns: 1fr 100px 80px 60px;
+    padding: 7px 20px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted);
+  }
+
+  /* ── ROWS ── */
+  .row {
+    display: grid;
+    grid-template-columns: 1fr 100px 80px 60px;
+    align-items: center;
+    padding: 11px 20px;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+  .row:last-child { border-bottom: none; }
+  .row:hover { background: var(--surface2); }
+  .row-name { font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 600; }
+  .row-sub  { font-size: 9px; color: var(--muted); margin-top: 2px; }
+  .prog     { height: 2px; background: var(--border); border-radius: 2px; margin-top: 4px; overflow: hidden; }
+  .prog-fill { height: 100%; border-radius: 2px; transition: width 0.3s; background: var(--th); width: 0%; }
+  .panel.practical .prog-fill { background: var(--pr); }
+
+  .inp-cell { display: flex; align-items: center; gap: 4px; }
+  input[type="number"] {
+    width: 54px; background: var(--surface3);
+    border: 1px solid var(--border2); color: var(--text);
+    font-family: 'DM Mono', monospace; font-size: 13px;
+    padding: 5px 6px; border-radius: 8px; text-align: center;
+    outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+    -moz-appearance: textfield;
+  }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+  input[type="number"]:focus { border-color: var(--th); box-shadow: 0 0 0 2px rgba(108,155,255,0.15); }
+  .panel.practical input[type="number"]:focus { border-color: var(--pr); box-shadow: 0 0 0 2px rgba(57,217,138,0.12); }
+  .max-txt { font-size: 9px; color: var(--muted); }
+
+  .sc-cell { font-size: 13px; font-weight: 500; color: var(--muted); text-align: center; transition: color 0.3s; }
+  .sc-cell.on { color: var(--th); }
+  .panel.practical .sc-cell.on { color: var(--pr); }
+  .wt-cell { text-align: right; font-size: 11px; color: var(--dim); }
+
+  /* ── SUBTOTAL ── */
+  .subtotal {
+    display: grid;
+    grid-template-columns: 1fr 100px 80px 60px;
+    align-items: center;
+    padding: 12px 20px;
+    background: var(--surface2);
+    border-top: 2px solid var(--border2);
+    font-family: 'Syne', sans-serif; font-weight: 700;
+  }
+  .subtotal .lbl { font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+  .subtotal .val { font-size: 20px; text-align: center; }
+  .panel.theory .subtotal .val   { color: var(--th); }
+  .panel.practical .subtotal .val { color: var(--pr); }
+
+  /* ── WORKSHEET SPECIAL ROW ── */
+  .ws-block {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .ws-block:hover { background: var(--surface2); }
+  .ws-top-row {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+  }
+  .ws-meta { flex: 1; }
+  .ws-right { display: flex; gap: 18px; flex-shrink: 0; align-items: flex-start; }
+  .ws-right-col { text-align: right; }
+  .ws-right-col .lbl2 { font-size: 9px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 3px; }
+  .ws-right-col .val2 { font-size: 15px; font-weight: 600; color: var(--muted); transition: color 0.3s; }
+  .ws-right-col .val2.on { color: var(--pr); }
+
+  .ws-inputs-label { font-size: 9px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin: 10px 0 6px; }
+  .ws-grid {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 5px;
+    margin-bottom: 8px;
+  }
+  @media(max-width:600px) { .ws-grid { grid-template-columns: repeat(5,1fr); } }
+
+  .ws-cell { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .ws-cell span { font-size: 8px; color: var(--muted); letter-spacing: 0.5px; }
+  .ws-cell input {
+    width: 100%; max-width: 48px; font-size: 11px;
+    padding: 5px 3px; border-radius: 7px;
+  }
+  .ws-cell input:focus { border-color: var(--pr) !important; box-shadow: 0 0 0 2px rgba(57,217,138,0.12) !important; }
+
+  .ws-summary {
+    font-size: 10px; color: var(--muted);
+    display: flex; gap: 16px; flex-wrap: wrap;
+  }
+  .ws-summary b { color: var(--pr); }
+
+  /* ── GRAND RESULT CARD ── */
+  .grand-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .grand-hd {
+    padding: 13px 20px;
+    background: var(--surface2); border-bottom: 1px solid var(--border);
+    font-family: 'Syne', sans-serif; font-size: 10px; font-weight: 700;
+    letter-spacing: 2px; text-transform: uppercase; color: var(--muted);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .grand-hd::before { content:''; width:7px; height:7px; border-radius:50%; background:var(--gold); display:inline-block; }
+  .grand-cells { display: grid; grid-template-columns: repeat(3,1fr); }
+  @media(max-width:500px) { .grand-cells { grid-template-columns: 1fr; } }
+  .gc { padding: 22px 16px; text-align: center; border-right: 1px solid var(--border); }
+  .gc:last-child { border-right: none; }
+  .gc-lbl { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .gc-score { font-family: 'Syne', sans-serif; font-size: 48px; font-weight: 800; line-height: 1; }
+  .gc-out { font-size: 10px; color: var(--muted); margin-top: 5px; }
+  .gc-grade { margin-top: 8px; display: inline-block; padding: 3px 12px; border-radius: 99px; font-family: 'Syne', sans-serif; font-size: 10px; font-weight: 800; }
+  .th-gc .gc-score { color: var(--th); }
+  .th-gc .gc-grade { background: var(--th-dim); color: var(--th); border: 1px solid rgba(108,155,255,0.3); }
+  .pr-gc .gc-score { color: var(--pr); }
+  .pr-gc .gc-grade { background: var(--pr-dim); color: var(--pr); border: 1px solid rgba(57,217,138,0.3); }
+  .gt-gc .gc-score { color: var(--gold); }
+  .gt-gc .gc-grade { background: var(--gold-dim); color: var(--gold); border: 1px solid rgba(245,197,66,0.3); }
+
+  /* Pass bar */
+  .pbar-wrap { margin-bottom: 20px; }
+  .pbar-bg { height: 5px; background: var(--border); border-radius: 99px; overflow: hidden; }
+  .pbar-fill { height: 100%; border-radius: 99px; transition: width 0.5s; background: linear-gradient(90deg, var(--th), var(--pr)); }
+  .pbar-lbl { display: flex; justify-content: space-between; font-size: 9px; color: var(--muted); margin-top: 4px; }
+
+  /* ── DESCRIPTION TABLE ── */
+  .desc-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 18px; overflow: hidden; overflow-x: auto;
+  }
+  .desc-hd {
+    padding: 12px 20px; background: var(--surface2); border-bottom: 1px solid var(--border);
+    font-family: 'Syne', sans-serif; font-size: 10px; font-weight: 700;
+    letter-spacing: 2px; text-transform: uppercase; color: var(--muted);
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 11px; min-width: 620px; }
+  th {
+    background: var(--surface2); color: var(--muted); font-weight: 600;
+    letter-spacing: 1px; text-transform: uppercase; font-size: 9px;
+    padding: 9px 14px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap;
+  }
+  td { padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--surface2); }
+  .formula { color: var(--muted); font-size: 10px; }
+  .tag-th { background: var(--th-dim); color: var(--th); padding: 2px 8px; border-radius: 4px; font-size: 9px; font-weight: 700; }
+  .tag-pr { background: var(--pr-dim); color: var(--pr); padding: 2px 8px; border-radius: 4px; font-size: 9px; font-weight: 700; }
+  .tot-row td { background: var(--surface2); font-family: 'Syne', sans-serif; font-weight: 700; font-size: 12px; }
+  .sc-td { font-weight: 600; text-align: right; }
+</style>
+</head>
+<body>
+
+<div class="site-header">
+  <h1>Assessment Marks Calculator</h1>
+  <p>Theory 56 pts &nbsp;+&nbsp; Practical 44 pts &nbsp;=&nbsp; 100 Total</p>
+</div>
+
+<!-- TABS -->
+<div class="tabs-wrap" id="tabs-wrap"></div>
+
+<!-- SUBJECT PAGES -->
+<div id="pages-wrap"></div>
+
+<script>
+/* ══════════════════════════════════════════════════
+   SUBJECTS
+══════════════════════════════════════════════════ */
+const SUBJECTS = [
+  { key:'fs2',  name:'Full Stack 2',       icon:'🖥️',  color:'#6c9bff' },
+  { key:'nm',   name:'Numerical Methods',  icon:'📐',  color:'#f97316' },
+  { key:'cc',   name:'Cloud Computing',    icon:'☁️',  color:'#a78bfa' },
+  { key:'sd',   name:'Software Design',    icon:'🎨',  color:'#39d98a' },
+];
+
+/* Theory components — same for all subjects */
+const THEORY_COMPS = [
+  { id:'est',    name:'EST (End Sem Theory)', sub:'60 marks → scaled to 30',  rawMax:60,  scaledMax:30, direct:false },
+  { id:'mst1',   name:'MST 1',               sub:'20 marks → scaled to 5',   rawMax:20,  scaledMax:5,  direct:false },
+  { id:'mst2',   name:'MST 2',               sub:'20 marks → scaled to 5',   rawMax:20,  scaledMax:5,  direct:false },
+  { id:'assign', name:'Assignment',           sub:'10 marks → scaled to 6',   rawMax:10,  scaledMax:6,  direct:false },
+  { id:'quiz',   name:'Quiz / Test',          sub:'Direct marks (max 4)',      rawMax:4,   scaledMax:4,  direct:true  },
+  { id:'surp',   name:'Surprise Test',        sub:'12 marks → scaled to 4',   rawMax:12,  scaledMax:4,  direct:false },
+  { id:'att',    name:'Attendance',           sub:'Direct marks (max 2)',      rawMax:2,   scaledMax:2,  direct:true  },
+];
+
+/* Practical components (excl. worksheet) */
+const PRAC_COMPS = [
+  { id:'lmst',  name:'Lab MST',              sub:'10 marks → scaled to 4',   rawMax:10,  scaledMax:4,  direct:false },
+  { id:'fprac', name:'Final Practical Exam', sub:'40 marks → scaled to 20',  rawMax:40,  scaledMax:20, direct:false },
+];
+
+const NUM_WS = 10;
+const WS_EACH = 30;
+const WS_TOTAL_MAX = NUM_WS * WS_EACH; // 300
+const WS_SCALED_MAX = 20;
+
+/* ══════════════════════════════════════════════════
+   BUILD HTML FOR ONE SUBJECT
+══════════════════════════════════════════════════ */
+function buildSubjectHTML(s) {
+  const k = s.key;
+
+  /* Theory rows */
+  let thRows = '';
+  THEORY_COMPS.forEach(c => {
+    thRows += `
+    <div class="row">
+      <div>
+        <div class="row-name">${c.name}</div>
+        <div class="row-sub">${c.sub}</div>
+        <div class="prog"><div class="prog-fill" id="${k}-prog-${c.id}"></div></div>
+      </div>
+      <div class="inp-cell">
+        <input type="number" id="${k}-${c.id}" min="0" max="${c.rawMax}" placeholder="0"
+          oninput="clamp(this,${c.rawMax},'${k}')">
+        <span class="max-txt">/${c.rawMax}</span>
+      </div>
+      <div class="sc-cell" id="${k}-sc-${c.id}">—</div>
+      <div class="wt-cell">${c.scaledMax} pts</div>
+    </div>`;
+  });
+
+  /* Worksheet inputs */
+  let wsInputs = '';
+  for (let i = 1; i <= NUM_WS; i++) {
+    wsInputs += `
+      <div class="ws-cell">
+        <span>W${i}</span>
+        <input type="number" id="${k}-ws-${i}" min="0" max="${WS_EACH}" placeholder="0"
+          oninput="clamp(this,${WS_EACH},'${k}')">
+      </div>`;
+  }
+
+  /* Practical rows */
+  let prRows = '';
+  PRAC_COMPS.forEach(c => {
+    prRows += `
+    <div class="row">
+      <div>
+        <div class="row-name">${c.name}</div>
+        <div class="row-sub">${c.sub}</div>
+        <div class="prog"><div class="prog-fill" id="${k}-prog-${c.id}"></div></div>
+      </div>
+      <div class="inp-cell">
+        <input type="number" id="${k}-${c.id}" min="0" max="${c.rawMax}" placeholder="0"
+          oninput="clamp(this,${c.rawMax},'${k}')">
+        <span class="max-txt">/${c.rawMax}</span>
+      </div>
+      <div class="sc-cell" id="${k}-sc-${c.id}">—</div>
+      <div class="wt-cell">${c.scaledMax} pts</div>
+    </div>`;
+  });
+
+  /* Desc table rows */
+  let descThRows = '';
+  THEORY_COMPS.forEach(c => {
+    const formula = c.direct
+      ? 'No scaling (direct)'
+      : `(marks ÷ ${c.rawMax}) × ${c.scaledMax}`;
+    descThRows += `
+    <tr>
+      <td><span class="tag-th">THEORY</span></td>
+      <td>${c.name}</td>
+      <td>${c.direct ? c.rawMax + ' marks (direct)' : c.rawMax + ' marks'}</td>
+      <td class="formula">${formula}</td>
+      <td>${c.scaledMax} pts</td>
+      <td class="sc-td" id="${k}-d-${c.id}">—</td>
+    </tr>`;
+  });
+
+  return `
+  <div class="subject-page" id="page-${k}">
+
+    <!-- Title row -->
+    <div class="subj-title-row">
+      <div class="subj-icon" style="background:${s.color}22;font-size:22px">${s.icon}</div>
+      <div>
+        <div class="subj-name">${s.name}</div>
+        <div class="subj-scheme">Theory 56 pts + Practical 44 pts = 100 Total</div>
+      </div>
+      <button class="reset-subj" onclick="resetSubject('${k}')">↺ Reset</button>
+    </div>
+
+    <!-- Panels -->
+    <div class="panels-grid">
+
+      <!-- THEORY -->
+      <div class="panel theory">
+        <div class="panel-hd">
+          <div class="pill">Theory</div>
+          <div class="panel-title">Theory</div>
+          <div class="panel-live" id="${k}-th-live">0 / 56</div>
+        </div>
+        <div class="tbl-hd">
+          <div>Component</div>
+          <div style="text-align:center">Marks</div>
+          <div style="text-align:center">Scaled</div>
+          <div style="text-align:right">Weight</div>
+        </div>
+        ${thRows}
+        <div class="subtotal">
+          <div class="lbl">Theory Total</div>
+          <div></div>
+          <div class="val" id="${k}-th-total">0</div>
+          <div class="wt-cell" style="color:var(--muted)">/56</div>
+        </div>
+      </div>
+
+      <!-- PRACTICAL -->
+      <div class="panel practical">
+        <div class="panel-hd">
+          <div class="pill">Practical</div>
+          <div class="panel-title">Practical</div>
+          <div class="panel-live" id="${k}-pr-live">0 / 44</div>
+        </div>
+        <div class="tbl-hd">
+          <div>Component</div>
+          <div style="text-align:center">Marks</div>
+          <div style="text-align:center">Scaled</div>
+          <div style="text-align:right">Weight</div>
+        </div>
+
+        <!-- WORKSHEET special block -->
+        <div class="ws-block">
+          <div class="ws-top-row">
+            <div class="ws-meta">
+              <div class="row-name">Worksheet</div>
+              <div class="row-sub">10 sheets × max 30 marks each → Sum max 300 → scaled to 20</div>
+              <div class="prog"><div class="prog-fill" id="${k}-prog-ws" style="background:var(--pr)"></div></div>
+            </div>
+            <div class="ws-right">
+              <div class="ws-right-col">
+                <div class="lbl2">Sum</div>
+                <div class="val2" id="${k}-ws-sum">—</div>
+              </div>
+              <div class="ws-right-col">
+                <div class="lbl2">Scaled</div>
+                <div class="val2" id="${k}-sc-ws">—</div>
+              </div>
+              <div class="ws-right-col">
+                <div class="lbl2">Weight</div>
+                <div style="font-size:13px;font-weight:600;color:var(--dim);text-align:right">20 pts</div>
+              </div>
+            </div>
+          </div>
+          <div class="ws-inputs-label">Enter each worksheet mark (out of 30):</div>
+          <div class="ws-grid">${wsInputs}</div>
+          <div class="ws-summary" id="${k}-ws-summary" style="display:none">
+            Sum: <b id="${k}-ws-sum2">0</b> / 300 &nbsp;→&nbsp; Scaled: <b id="${k}-ws-sc2">0</b> / 20
+          </div>
+        </div>
+
+        ${prRows}
+
+        <div class="subtotal">
+          <div class="lbl">Practical Total</div>
+          <div></div>
+          <div class="val" id="${k}-pr-total">0</div>
+          <div class="wt-cell" style="color:var(--muted)">/44</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Grand result -->
+    <div class="grand-card">
+      <div class="grand-hd">Grand Total — ${s.name}</div>
+      <div class="grand-cells">
+        <div class="gc th-gc">
+          <div class="gc-lbl">Theory Score</div>
+          <div class="gc-score" id="${k}-g-th">0</div>
+          <div class="gc-out">out of 56</div>
+          <div class="gc-grade" id="${k}-g-thg">—</div>
+        </div>
+        <div class="gc pr-gc">
+          <div class="gc-lbl">Practical Score</div>
+          <div class="gc-score" id="${k}-g-pr">0</div>
+          <div class="gc-out">out of 44</div>
+          <div class="gc-grade" id="${k}-g-prg">—</div>
+        </div>
+        <div class="gc gt-gc">
+          <div class="gc-lbl">Grand Total</div>
+          <div class="gc-score" id="${k}-g-gt">0</div>
+          <div class="gc-out">out of 100</div>
+          <div class="gc-grade" id="${k}-g-gtg">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pass bar -->
+    <div class="pbar-wrap">
+      <div class="pbar-bg"><div class="pbar-fill" id="${k}-pbar" style="width:0%"></div></div>
+      <div class="pbar-lbl">
+        <span>0%</span>
+        <span id="${k}-pct">0 / 100</span>
+        <span>100%</span>
+      </div>
+    </div>
+
+    <!-- Description table -->
+    <div class="desc-card">
+      <div class="desc-hd">📋 Marks Calculation — ${s.name}</div>
+      <table>
+        <thead>
+          <tr>
+            <th>Section</th>
+            <th>Component</th>
+            <th>Raw Max</th>
+            <th>Scaling Formula</th>
+            <th>Weightage</th>
+            <th style="text-align:right">Your Score</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${descThRows}
+          <tr class="tot-row">
+            <td colspan="4" style="text-align:right;color:var(--th)">Theory Total →</td>
+            <td style="color:var(--th)">56 pts</td>
+            <td class="sc-td" id="${k}-d-th" style="color:var(--th)">—</td>
+          </tr>
+          <tr>
+            <td><span class="tag-pr">PRACTICAL</span></td>
+            <td>Worksheet (10 sheets × 30 marks)</td>
+            <td>300 marks total</td>
+            <td class="formula">(sum ÷ 300) × 20</td>
+            <td>20 pts</td>
+            <td class="sc-td" id="${k}-d-ws">—</td>
+          </tr>
+          <tr>
+            <td><span class="tag-pr">PRACTICAL</span></td>
+            <td>Lab MST</td>
+            <td>10 marks</td>
+            <td class="formula">(marks ÷ 10) × 4</td>
+            <td>4 pts</td>
+            <td class="sc-td" id="${k}-d-lmst">—</td>
+          </tr>
+          <tr>
+            <td><span class="tag-pr">PRACTICAL</span></td>
+            <td>Final Practical Exam</td>
+            <td>40 marks</td>
+            <td class="formula">(marks ÷ 40) × 20</td>
+            <td>20 pts</td>
+            <td class="sc-td" id="${k}-d-fprac">—</td>
+          </tr>
+          <tr class="tot-row">
+            <td colspan="4" style="text-align:right;color:var(--pr)">Practical Total →</td>
+            <td style="color:var(--pr)">44 pts</td>
+            <td class="sc-td" id="${k}-d-pr" style="color:var(--pr)">—</td>
+          </tr>
+          <tr class="tot-row">
+            <td colspan="4" style="text-align:right;color:var(--gold)">Grand Total →</td>
+            <td style="color:var(--gold)">100 pts</td>
+            <td class="sc-td" id="${k}-d-gt" style="color:var(--gold)">—</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+/* ══════════════════════════════════════════════════
+   RENDER TABS + PAGES
+══════════════════════════════════════════════════ */
+const tabsWrap  = document.getElementById('tabs-wrap');
+const pagesWrap = document.getElementById('pages-wrap');
+
+SUBJECTS.forEach((s, idx) => {
+  // Tab
+  const tab = document.createElement('div');
+  tab.className = 'tab' + (idx === 0 ? ' active' : '');
+  tab.id = 'tab-' + s.key;
+  tab.innerHTML = `${s.icon} ${s.name} <span class="score-chip" id="chip-${s.key}">—</span>`;
+  tab.onclick = () => switchTab(s.key);
+  tabsWrap.appendChild(tab);
+
+  // Page
+  pagesWrap.innerHTML += buildSubjectHTML(s);
+});
+
+// Activate first page
+document.getElementById('page-' + SUBJECTS[0].key).classList.add('active');
+
+function switchTab(key) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.subject-page').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + key).classList.add('active');
+  document.getElementById('page-' + key).classList.add('active');
+}
+
+/* ══════════════════════════════════════════════════
+   INPUT CLAMP
+══════════════════════════════════════════════════ */
+function clamp(inp, max, key) {
+  let v = parseFloat(inp.value);
+  if (v > max) { inp.value = max; }
+  if (v < 0)   { inp.value = 0; }
+  recalc(key);
+}
+
+/* ══════════════════════════════════════════════════
+   HELPERS
+══════════════════════════════════════════════════ */
+function gv(id) {
+  const el = document.getElementById(id);
+  if (!el || el.value === '') return null;
+  const n = parseFloat(el.value);
+  return isNaN(n) ? null : n;
+}
+
+function calcScaled(raw, rawMax, scaledMax, direct) {
+  if (raw === null) return null;
+  return direct ? raw : (raw / rawMax) * scaledMax;
+}
+
+function fmt(n, dec) {
+  if (n === null) return '—';
+  dec = dec !== undefined ? dec : 2;
+  return parseFloat(n.toFixed(dec)).toString();
+}
+
+function setText(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = val;
+}
+
+function grade(score, outOf) {
+  if (!score || score === 0) return '—';
+  const p = (score / outOf) * 100;
+  if (p >= 90) return 'O — Outstanding';
+  if (p >= 80) return 'A+ — Excellent';
+  if (p >= 70) return 'A — Very Good';
+  if (p >= 60) return 'B+ — Good';
+  if (p >= 50) return 'B — Average';
+  if (p >= 40) return 'C — Pass';
+  return 'F — Fail';
+}
+
+/* ══════════════════════════════════════════════════
+   RECALCULATE FOR ONE SUBJECT
+══════════════════════════════════════════════════ */
+function recalc(key) {
+  let thSum = 0;
+
+  /* Theory */
+  THEORY_COMPS.forEach(c => {
+    const raw = gv(key + '-' + c.id);
+    const s   = calcScaled(raw, c.rawMax, c.scaledMax, c.direct);
+    const pct = raw !== null ? (raw / c.rawMax) * 100 : 0;
+    document.getElementById(key+'-prog-'+c.id).style.width = pct + '%';
+    const scEl = document.getElementById(key+'-sc-'+c.id);
+    scEl.textContent = fmt(s);
+    scEl.classList.toggle('on', s !== null && s > 0);
+    setText(key+'-d-'+c.id, fmt(s));
+    thSum += s !== null ? s : 0;
+  });
+  thSum = Math.round(thSum * 100) / 100;
+
+  /* Worksheet */
+  let wsSum = 0;
+  let wsFilled = 0;
+  for (let i = 1; i <= NUM_WS; i++) {
+    const v = gv(key+'-ws-'+i);
+    if (v !== null) { wsSum += v; wsFilled++; }
+  }
+  let wsScaled = null;
+  if (wsFilled > 0) {
+    wsScaled = (wsSum / WS_TOTAL_MAX) * WS_SCALED_MAX;
+    const pct = (wsSum / WS_TOTAL_MAX) * 100;
+    document.getElementById(key+'-prog-ws').style.width = pct + '%';
+    setText(key+'-ws-sum',  fmt(wsSum, 0));
+    const scWs = document.getElementById(key+'-sc-ws');
+    scWs.textContent = fmt(wsScaled, 2);
+    scWs.classList.add('on');
+    document.getElementById(key+'-ws-summary').style.display = 'flex';
+    setText(key+'-ws-sum2', fmt(wsSum, 0));
+    setText(key+'-ws-sc2',  fmt(wsScaled, 2));
+    setText(key+'-d-ws',    fmt(wsScaled, 2));
+  } else {
+    setText(key+'-ws-sum', '—');
+    setText(key+'-sc-ws',  '—');
+    document.getElementById(key+'-sc-ws').classList.remove('on');
+    document.getElementById(key+'-ws-summary').style.display = 'none';
+    setText(key+'-d-ws', '—');
+  }
+
+  /* Practical */
+  let prSum = wsScaled !== null ? wsScaled : 0;
+  PRAC_COMPS.forEach(c => {
+    const raw = gv(key+'-'+c.id);
+    const s   = calcScaled(raw, c.rawMax, c.scaledMax, c.direct);
+    const pct = raw !== null ? (raw / c.rawMax) * 100 : 0;
+    document.getElementById(key+'-prog-'+c.id).style.width = pct + '%';
+    const scEl = document.getElementById(key+'-sc-'+c.id);
+    scEl.textContent = fmt(s);
+    scEl.classList.toggle('on', s !== null && s > 0);
+    setText(key+'-d-'+c.id, fmt(s));
+    prSum += s !== null ? s : 0;
+  });
+  prSum = Math.round(prSum * 100) / 100;
+
+  const grand = Math.round((thSum + prSum) * 100) / 100;
+
+  /* Update panel headers */
+  setText(key+'-th-live',  fmt(thSum,2) + ' / 56');
+  setText(key+'-th-total', fmt(thSum,2));
+  setText(key+'-pr-live',  fmt(prSum,2) + ' / 44');
+  setText(key+'-pr-total', fmt(prSum,2));
+
+  /* Grand cells */
+  setText(key+'-g-th',  fmt(thSum,2));
+  setText(key+'-g-pr',  fmt(prSum,2));
+  setText(key+'-g-gt',  fmt(grand,2));
+  setText(key+'-g-thg', grade(thSum,56));
+  setText(key+'-g-prg', grade(prSum,44));
+  setText(key+'-g-gtg', grade(grand,100));
+
+  /* Desc totals */
+  setText(key+'-d-th', thSum > 0 ? fmt(thSum,2) : '—');
+  setText(key+'-d-pr', prSum > 0 ? fmt(prSum,2) : '—');
+  setText(key+'-d-gt', grand > 0 ? fmt(grand,2) : '—');
+
+  /* Pass bar */
+  const pct = Math.min((grand/100)*100, 100);
+  document.getElementById(key+'-pbar').style.width = pct + '%';
+  setText(key+'-pct', fmt(grand,2) + ' / 100');
+
+  /* Tab chip */
+  const chip = document.getElementById('chip-'+key);
+  chip.textContent = grand > 0 ? fmt(grand,2) : '—';
+  chip.classList.toggle('has-score', grand > 0);
+}
+
+/* ══════════════════════════════════════════════════
+   RESET ONE SUBJECT
+══════════════════════════════════════════════════ */
+function resetSubject(key) {
+  // Clear all number inputs for this subject
+  document.querySelectorAll(`[id^="${key}-"]`).forEach(el => {
+    if (el.tagName === 'INPUT' && el.type === 'number') el.value = '';
+    if (el.classList.contains('prog-fill')) el.style.width = '0%';
+    if (el.classList.contains('sc-cell') || el.classList.contains('val2')) {
+      el.textContent = '—'; el.classList.remove('on');
+    }
+  });
+  // Reset worksheet display
+  setText(key+'-ws-sum', '—');
+  setText(key+'-sc-ws', '—');
+  document.getElementById(key+'-sc-ws').classList.remove('on');
+  document.getElementById(key+'-ws-summary').style.display = 'none';
+
+  // Reset all sc- and d- cells
+  THEORY_COMPS.forEach(c => {
+    setText(key+'-sc-'+c.id, '—');
+    document.getElementById(key+'-sc-'+c.id).classList.remove('on');
+    setText(key+'-d-'+c.id, '—');
+  });
+  PRAC_COMPS.forEach(c => {
+    setText(key+'-sc-'+c.id, '—');
+    document.getElementById(key+'-sc-'+c.id).classList.remove('on');
+    setText(key+'-d-'+c.id, '—');
+  });
+
+  // Reset totals
+  setText(key+'-th-live',  '0 / 56');
+  setText(key+'-th-total', '0');
+  setText(key+'-pr-live',  '0 / 44');
+  setText(key+'-pr-total', '0');
+  setText(key+'-g-th', '0'); setText(key+'-g-thg', '—');
+  setText(key+'-g-pr', '0'); setText(key+'-g-prg', '—');
+  setText(key+'-g-gt', '0'); setText(key+'-g-gtg', '—');
+  setText(key+'-d-th', '—');
+  setText(key+'-d-ws', '—');
+  setText(key+'-d-pr', '—');
+  setText(key+'-d-gt', '—');
+  document.getElementById(key+'-pbar').style.width = '0%';
+  setText(key+'-pct', '0 / 100');
+  const chip = document.getElementById('chip-'+key);
+  chip.textContent = '—'; chip.classList.remove('has-score');
+}
+</script>
+</body>
+</html>
